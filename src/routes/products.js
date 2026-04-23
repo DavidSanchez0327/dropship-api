@@ -111,6 +111,7 @@ router.post(
     body('sku').optional().trim(),
     body('dropi_id').optional().trim(),
     body('category').optional().trim(),
+    body('dropshipper').optional().trim(),
     body('tags').optional().isArray(),
     body('images').optional().isArray(),
   ],
@@ -124,10 +125,10 @@ router.post(
 
       const { rows } = await pool.query(
         `INSERT INTO products
-           (title, description, provider, dropi_link, sku, dropi_id, category, tags, images)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+           (title, description, provider, dropi_link, sku, dropi_id, category, dropshipper, tags, images)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
          RETURNING *`,
-        [title, description, provider, dropi_link, sku, dropi_id, category, tags, images]
+        [title, description, provider, dropi_link, sku, dropi_id, category, dropshipper, tags, images]
       )
 
       res.status(201).json({ product: rows[0], message: 'Producto creado' })
@@ -151,6 +152,7 @@ router.put(
     body('sku').optional().trim(),
     body('dropi_id').optional().trim(),
     body('category').optional().trim(),
+    body('dropshipper').optional().trim(),
     body('tags').optional().isArray(),
     body('images').optional().isArray(),
   ],
@@ -159,16 +161,16 @@ router.put(
     try {
       const {
         title, description, provider, dropi_link,
-        sku, dropi_id, category, tags = [], images = []
+        sku, dropi_id, category, dropshipper, tags = [], images = []
       } = req.body
 
       const { rows } = await pool.query(
         `UPDATE products SET
            title=$1, description=$2, provider=$3, dropi_link=$4,
-           sku=$5, dropi_id=$6, category=$7, tags=$8, images=$9
-         WHERE id=$10
+           sku=$5, dropi_id=$6, category=$7, dropshipper=$8, tags=$9, images=$10
+         WHERE id=$11
          RETURNING *`,
-        [title, description, provider, dropi_link, sku, dropi_id, category, tags, images, req.params.id]
+        [title, description, provider, dropi_link, sku, dropi_id, category, dropshipper, tags, images, req.params.id]
       )
 
       if (!rows[0]) return res.status(404).json({ message: 'Producto no encontrado' })

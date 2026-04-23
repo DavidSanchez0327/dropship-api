@@ -22,6 +22,7 @@ async function initDB() {
       sku         TEXT,
       dropi_id    TEXT,
       category    TEXT,
+      dropshipper TEXT,
       tags        TEXT[]  DEFAULT '{}',
       images      TEXT[]  DEFAULT '{}',
       created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
