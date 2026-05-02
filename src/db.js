@@ -20,7 +20,6 @@ async function initDB() {
       provider    TEXT NOT NULL,
       dropi_link  TEXT,
       sku         TEXT,
-      dropi_id    TEXT,
       category    TEXT,
       dropshipper TEXT,
       tags        TEXT[]  DEFAULT '{}',

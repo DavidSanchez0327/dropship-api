@@ -22,13 +22,14 @@ router.get(
   [
     query('search').optional().trim().escape(),
     query('category').optional().trim(),
+    query('dropshipper').optional().trim(),
     query('page').optional().isInt({ min: 1 }).toInt(),
     query('limit').optional().isInt({ min: 1, max: 100 }).toInt(),
   ],
   validate,
   async (req, res, next) => {
     try {
-      const { search, category, page = 1, limit = 50 } = req.query
+      const { search, category, dropshipper, page = 1, limit = 50 } = req.query
       const offset = (page - 1) * limit
 
       let conditions = []
@@ -40,7 +41,7 @@ router.get(
           title       ILIKE $${idx} OR
           provider    ILIKE $${idx} OR
           sku         ILIKE $${idx} OR
-          dropi_id    ILIKE $${idx}
+          dropshipper ILIKE $${idx}
         )`)
         values.push(`%${search}%`)
         idx++
@@ -49,6 +50,12 @@ router.get(
       if (category) {
         conditions.push(`category = $${idx}`)
         values.push(category)
+        idx++
+      }
+
+      if (dropshipper) {
+        conditions.push(`dropshipper = $${idx}`)
+        values.push(dropshipper)
         idx++
       }
 
@@ -109,7 +116,6 @@ router.post(
     body('description').optional().trim(),
     body('dropi_link').optional().trim(),
     body('sku').optional().trim(),
-    body('dropi_id').optional().trim(),
     body('category').optional().trim(),
     body('dropshipper').optional().trim(),
     body('tags').optional().isArray(),
@@ -120,15 +126,15 @@ router.post(
     try {
       const {
         title, description, provider, dropi_link,
-        sku, dropi_id, category, tags = [], images = []
+        sku, category, dropshipper, tags = [], images = []
       } = req.body
 
       const { rows } = await pool.query(
         `INSERT INTO products
-           (title, description, provider, dropi_link, sku, dropi_id, category, dropshipper, tags, images)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+           (title, description, provider, dropi_link, sku, category, dropshipper, tags, images)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
          RETURNING *`,
-        [title, description, provider, dropi_link, sku, dropi_id, category, dropshipper, tags, images]
+        [title, description, provider, dropi_link, sku, category, dropshipper, tags, images]
       )
 
       res.status(201).json({ product: rows[0], message: 'Producto creado' })
@@ -150,7 +156,6 @@ router.put(
     body('description').optional().trim(),
     body('dropi_link').optional().trim(),
     body('sku').optional().trim(),
-    body('dropi_id').optional().trim(),
     body('category').optional().trim(),
     body('dropshipper').optional().trim(),
     body('tags').optional().isArray(),
@@ -161,16 +166,16 @@ router.put(
     try {
       const {
         title, description, provider, dropi_link,
-        sku, dropi_id, category, dropshipper, tags = [], images = []
+        sku, category, dropshipper, tags = [], images = []
       } = req.body
 
       const { rows } = await pool.query(
         `UPDATE products SET
            title=$1, description=$2, provider=$3, dropi_link=$4,
-           sku=$5, dropi_id=$6, category=$7, dropshipper=$8, tags=$9, images=$10
-         WHERE id=$11
+           sku=$5, category=$6, dropshipper=$7, tags=$8, images=$9
+         WHERE id=$10
          RETURNING *`,
-        [title, description, provider, dropi_link, sku, dropi_id, category, dropshipper, tags, images, req.params.id]
+        [title, description, provider, dropi_link, sku, category, dropshipper, tags, images, req.params.id]
       )
 
       if (!rows[0]) return res.status(404).json({ message: 'Producto no encontrado' })
@@ -211,6 +216,20 @@ router.get('/meta/categories', async (req, res, next) => {
       `SELECT DISTINCT category FROM products WHERE category IS NOT NULL ORDER BY category`
     )
     res.json(rows.map((r) => r.category))
+  } catch (err) {
+    next(err)
+  }
+})
+
+// ──────────────────────────────
+// GET /api/dropshippers (helper)
+// ──────────────────────────────
+router.get('/meta/dropshippers', async (req, res, next) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT DISTINCT dropshipper FROM products WHERE dropshipper IS NOT NULL ORDER BY dropshipper`
+    )
+    res.json(rows.map((r) => r.dropshipper))
   } catch (err) {
     next(err)
   }
