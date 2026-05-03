@@ -118,6 +118,9 @@ router.post(
     body('sku').optional().trim(),
     body('category').optional().trim(),
     body('dropshipper').optional().trim(),
+    body('precio_proveedor').optional().isFloat({ min: 0 }).toFloat(),
+    body('precio_venta').optional().isFloat({ min: 0 }).toFloat(),
+    body('producto_id_dropi').optional().trim(),
     body('tags').optional().isArray(),
     body('images').optional().isArray(),
   ],
@@ -126,15 +129,16 @@ router.post(
     try {
       const {
         title, description, provider, dropi_link,
-        sku, category, dropshipper, tags = [], images = []
+        sku, category, dropshipper, precio_proveedor, precio_venta,
+        producto_id_dropi, tags = [], images = []
       } = req.body
 
       const { rows } = await pool.query(
         `INSERT INTO products
-           (title, description, provider, dropi_link, sku, category, dropshipper, tags, images)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+           (title, description, provider, dropi_link, sku, category, dropshipper, precio_proveedor, precio_venta, producto_id_dropi, tags, images)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
          RETURNING *`,
-        [title, description, provider, dropi_link, sku, category, dropshipper, tags, images]
+        [title, description, provider, dropi_link, sku, category, dropshipper, precio_proveedor ?? null, precio_venta ?? null, producto_id_dropi || null, tags, images]
       )
 
       res.status(201).json({ product: rows[0], message: 'Producto creado' })
@@ -158,6 +162,9 @@ router.put(
     body('sku').optional().trim(),
     body('category').optional().trim(),
     body('dropshipper').optional().trim(),
+    body('precio_proveedor').optional().isFloat({ min: 0 }).toFloat(),
+    body('precio_venta').optional().isFloat({ min: 0 }).toFloat(),
+    body('producto_id_dropi').optional().trim(),
     body('tags').optional().isArray(),
     body('images').optional().isArray(),
   ],
@@ -166,16 +173,18 @@ router.put(
     try {
       const {
         title, description, provider, dropi_link,
-        sku, category, dropshipper, tags = [], images = []
+        sku, category, dropshipper, precio_proveedor, precio_venta,
+        producto_id_dropi, tags = [], images = []
       } = req.body
 
       const { rows } = await pool.query(
         `UPDATE products SET
            title=$1, description=$2, provider=$3, dropi_link=$4,
-           sku=$5, category=$6, dropshipper=$7, tags=$8, images=$9
-         WHERE id=$10
+           sku=$5, category=$6, dropshipper=$7, precio_proveedor=$8, precio_venta=$9,
+           producto_id_dropi=$10, tags=$11, images=$12
+         WHERE id=$13
          RETURNING *`,
-        [title, description, provider, dropi_link, sku, category, dropshipper, tags, images, req.params.id]
+        [title, description, provider, dropi_link, sku, category, dropshipper, precio_proveedor ?? null, precio_venta ?? null, producto_id_dropi || null, tags, images, req.params.id]
       )
 
       if (!rows[0]) return res.status(404).json({ message: 'Producto no encontrado' })
